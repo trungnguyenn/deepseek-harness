@@ -90,11 +90,14 @@
     - id: session-stats
       name: '@deepseek-ai/dsh-session-stats'
 
-    # Resolve bind host, SSH launch, and display once at boot, then mount the
-    # matching dual-face directory picker. Mount -native or -browse directly in
-    # an overlay to pin the interaction.
+    # Resolve bind host, trusted authorities, SSH launch, and display once at
+    # boot, then mount the matching dual-face directory picker. Mount -native
+    # or -browse directly in an overlay to pin the interaction.
     - id: directory-picker
       name: '@deepseek-ai/dsh-host-directory-picker-auto'
+      inject: [webStartup]
+      config:
+        trustedHosts: !!js ctx.webStartup.trustedHosts
 
     # Read-only projection of current Loader entries for trusted client RPCs.
     - id: plugin-inventory

@@ -1,0 +1,6 @@
+# Bilingual-pair consistency record (docs/i18n/README.md): the git blob hash of each
+# side as of the last confirmed-consistent state. Both languages carry equal authority;
+# after editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/bug-fix/2026-08-27-insecure-context-wire-ids.md
+2026-08-27-insecure-context-wire-ids.md: 7b71d36389216c08c1366028b29d34e797386017
+2026-08-27-insecure-context-wire-ids.zh.md: 318600f767671488c34918ba72b1b21ca4b6978e

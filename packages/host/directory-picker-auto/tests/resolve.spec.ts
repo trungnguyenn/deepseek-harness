@@ -12,6 +12,7 @@ const attended: DirectoryPickerHostFacts = {
   platform: 'darwin',
   env: {},
   linuxChooser: false,
+  trustedHosts: [],
 }
 
 describe('resolveDirectoryPickerBackend', () => {
@@ -22,6 +23,11 @@ describe('resolveDirectoryPickerBackend', () => {
 
   it('resolves browse for an all-interfaces bind regardless of other signals', () => {
     expect(resolveDirectoryPickerBackend({ ...attended, bindHost: '0.0.0.0' })).toBe('browse')
+  })
+
+  it('resolves browse when a trusted authority admits remote browsers behind a loopback bind', () => {
+    expect(resolveDirectoryPickerBackend({ ...attended, trustedHosts: ['macmini:3080'] })).toBe('browse')
+    expect(resolveDirectoryPickerBackend({ ...attended, trustedHosts: ['10.0.0.9', 'host.example:8080'] })).toBe('browse')
   })
 
   it('resolves browse under an SSH launch (either env marker)', () => {

@@ -12,6 +12,7 @@
  */
 
 import type { Context } from '@deepseek-ai/cordis'
+import z from '@deepseek-ai/schemastery'
 // Empty type imports carry the `loader` and `webServer` Context merges for the reads below.
 import type {} from '@deepseek-ai/cordis-plugin-loader'
 import type {} from '@deepseek-ai/dsh-host-webserver'
@@ -22,6 +23,20 @@ import { resolveDirectoryPickerBackend } from './resolve.ts'
 export { canExecute, hasLinuxChooserBinary } from './probe.ts'
 export type { DirectoryPickerBackendKind, DirectoryPickerEnv, DirectoryPickerHostFacts } from './resolve.ts'
 export { resolveDirectoryPickerBackend } from './resolve.ts'
+
+/** Validated plugin config. */
+export interface Config {
+  /**
+   * Non-loopback authorities this deployment serves, mirroring the connection
+   * plugin's `--trusted-host` list. Any entry means remote browsers reach this
+   * server, so the chooser mounts `browse` even behind a loopback bind.
+   */
+  trustedHosts: string[]
+}
+
+export const Config: z<Config> = z.object({
+  trustedHosts: z.array(String).default([]),
+})
 
 /** Cordis plugin name. */
 export const name = 'directory-picker-auto'
@@ -58,13 +73,15 @@ export const SURFACE_PACKAGES: Record<DirectoryPickerBackendKind, string> = {
  * joins their fibers' teardown, so unloading this plugin returns only after
  * both faces of the mounted interaction (and their dependents) quiesced.
  * @param ctx - cordis context carrying the injected `webServer` and `loader`.
+ * @param config - validated {@link Config}.
  */
-export async function apply(ctx: Context): Promise<void> {
+export async function apply(ctx: Context, config: Config): Promise<void> {
   const backend = resolveDirectoryPickerBackend({
     bindHost: ctx.webServer.host,
     platform: process.platform,
     env: process.env,
     linuxChooser: hasLinuxChooserBinary(process.env.PATH, canExecute),
+    trustedHosts: config.trustedHosts,
   })
   await ctx.effect(async () => {
     // Root-tree create: the Loader root is in-memory (write() is a no-op), so

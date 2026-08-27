@@ -67,6 +67,7 @@ import {
   subagentListValueSchema,
   subagentPromptValueSchema,
 } from '../api/subagents.schema.ts'
+import { randomUuid } from '@deepseek-ai/dsh-random-uuid'
 
 /**
  * Client consumption face of the contract (shape a): same domain tree as ApiProxy, but unary
@@ -296,8 +297,9 @@ export abstract class AbstractApiClient implements IApiClient {
   }
 
   protected mintRpcId(): RpcId {
-    // crypto.randomUUID is a Web API (browser + Node ≥19): keeps this base platform-neutral.
-    return RpcId(crypto.randomUUID())
+    // Not crypto.randomUUID: browsers restrict it to secure contexts, and this
+    // carrier also runs on the plain-HTTP LAN/tailnet authorities dsh web serves.
+    return RpcId(randomUuid())
   }
 
   /**
