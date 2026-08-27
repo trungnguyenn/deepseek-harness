@@ -26,6 +26,12 @@ export interface DirectoryPickerHostFacts {
   env: DirectoryPickerEnv
   /** Whether a Linux chooser binary the native backend can drive (zenity/kdialog) is on PATH; consulted only when `platform` is linux. */
   linuxChooser: boolean
+  /**
+   * Non-loopback authorities this deployment serves (`--trusted-host`). A
+   * non-empty list admits remote browsers even behind a loopback bind, which a
+   * reverse proxy or tunnel in front of the server produces.
+   */
+  trustedHosts: readonly string[]
 }
 
 /** An env value counts only when set and non-blank (an empty export is "unset" by shell convention). */
@@ -34,8 +40,10 @@ const present = (value: string | undefined): boolean => value !== undefined && v
 /**
  * Resolve which backend serves this boot. `native` requires every signal that
  * the operator can see the host display and the native backend can serve it:
- * a loopback-only bind (an all-interfaces bind admits remote browsers no OS
- * chooser can reach), no SSH launch (under SSH port-forwarding the chooser
+ * a loopback-only bind AND no trusted non-loopback authority (either one
+ * admits remote browsers no OS chooser can reach — the bind directly, a
+ * `--trusted-host` through the proxy or tunnel that fronts a loopback bind),
+ * no SSH launch (under SSH port-forwarding the chooser
  * would open on the unattended server), and a servable display session —
  * assumed on darwin/win32, requiring `DISPLAY`/`WAYLAND_DISPLAY` plus a
  * chooser binary on linux, and never true elsewhere (the native backend
@@ -45,7 +53,7 @@ const present = (value: string | undefined): boolean => value !== undefined && v
  * @returns the backend kind to mount.
  */
 export function resolveDirectoryPickerBackend(facts: DirectoryPickerHostFacts): DirectoryPickerBackendKind {
-  if (facts.bindHost !== '127.0.0.1') return 'browse'
+  if (facts.bindHost !== '127.0.0.1' || facts.trustedHosts.length > 0) return 'browse'
   if (present(facts.env.SSH_CONNECTION) || present(facts.env.SSH_TTY)) return 'browse'
   if (facts.platform === 'darwin' || facts.platform === 'win32') return 'native'
   if (facts.platform !== 'linux' || !facts.linuxChooser) return 'browse'
