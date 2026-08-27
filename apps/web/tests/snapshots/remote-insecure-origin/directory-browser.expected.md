@@ -1,0 +1,31 @@
+- dialog "Select Workspace Directory":
+  - heading "Select Workspace Directory" [level=2]
+  - navigation:
+    - button "Home"
+    - img
+    - button "browse-golden"
+  - button "Edit path":
+    - img
+  - list:
+    - listitem:
+      - button "browse-golden":
+        - img
+        - text: browse-golden
+        - img
+  - list:
+    - listitem:
+      - button "alpha":
+        - img
+        - text: alpha
+        - img
+    - listitem:
+      - button "beta":
+        - img
+        - text: beta
+        - img
+  - button "New folder":
+    - img
+    - text: New folder
+  - button "Show hidden files"
+  - button "Cancel"
+  - button "Open"

@@ -71,6 +71,8 @@ import { REPO_ROOT, requireDist } from './support.ts'
 // package's complete TS project into this graph. Mirrored from
 // packages/client/ui-settings-models/src/onboarding-copy.ts; drift makes the
 // default pre-acknowledgement stop suppressing the notice and fails loudly.
+// Only the strings a scenario locates the dialog by are mirrored: the zh pair
+// plus the en title and continue label, for the lane whose page is English.
 // import {
 //   WELCOME_NOTICE_ACK_FIELD, WELCOME_NOTICE_SETTINGS_NAMESPACE,
 //   WELCOME_NOTICE_VERSION, WELCOME_NOTICE_COPY,
@@ -83,6 +85,10 @@ export const WELCOME_NOTICE_COPY = {
     title: '内测声明',
     body: 'DeepSeek Harness 目前的 0.1 版本仍处在面向 Harness 开发者进行测试的阶段，还有许多地方需要持续改进和打磨，希望听取广大开发者的反馈建议。预计 DeepSeek Harness 的核心插件以及基础 API 都会在接下来的一段时间内快速迭代、持续演化。\n\n我们期待与全球开发者一起，在开源、开放、可复用、可组合的基础设施之上，共同探索智能上限。欢迎全球 Harness 开发者加入 DSH 插件生态。',
     continueLabel: '继续',
+  },
+  en: {
+    title: 'Internal Testing Notice',
+    continueLabel: 'Continue',
   },
 } as const
 
@@ -298,6 +304,14 @@ export interface LaunchOptions {
    * 127.0.0.1; a non-resolving authority fails before Host trust is exercised.
    */
   remoteAuthority?: string
+  /**
+   * Keep the shipped `-auto` chooser row instead of pinning `-browse`, so a
+   * scenario can assert which interaction the running host resolves. Only a
+   * scenario whose subject IS that resolution wants this: every other lane
+   * needs the deterministic pin, because `-auto` reads the developer's own
+   * display, SSH launch, and bind.
+   */
+  shippedDirectoryPicker?: boolean
   /** Reuse an existing harness home so a second Host can verify user settings across origins. */
   harnessHome?: string
 }
@@ -483,12 +497,23 @@ export async function launchWebScaffold(options: LaunchOptions = {}): Promise<We
     // lane's goldens are interaction-specific (workspace-management drives
     // the in-app browse dialog), so pin -browse deterministically on every
     // host: patch `name` is an assertion, not an override, hence the
-    // disable+insert pair.
-    { id: 'directory-picker', disabled: true },
-    { insert: [
-      { id: 'directory-picker-browse', name: '@deepseek-ai/dsh-host-directory-picker-browse' },
-      { id: 'ui-directory-picker-browse', name: '@deepseek-ai/dsh-client-ui-directory-picker-browse' },
-    ] },
+    // disable+insert pair. `shippedDirectoryPicker` keeps the chooser instead,
+    // for the one lane whose subject is what it resolves.
+    // A real invocation feeds one --trusted-host list to both the connection
+    // row and the chooser; this lane stands in for the invocation, so the
+    // chooser needs the authority the connection row got or it resolves from a
+    // bind that no longer describes who reaches the server.
+    ...options.shippedDirectoryPicker === true
+      ? options.remoteAuthority === undefined
+        ? []
+        : [{ id: 'directory-picker', config: { trustedHosts: [options.remoteAuthority] } }]
+      : [
+        { id: 'directory-picker', disabled: true },
+        { insert: [
+          { id: 'directory-picker-browse', name: '@deepseek-ai/dsh-host-directory-picker-browse' },
+          { id: 'ui-directory-picker-browse', name: '@deepseek-ai/dsh-client-ui-directory-picker-browse' },
+        ] },
+      ],
     ...options.agentPresets === undefined
       ? []
       // Never the derived harness-home root: a developer's own presets must not
